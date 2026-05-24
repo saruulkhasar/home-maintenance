@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Home Care">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>🏠 Home Maintenance Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --accent: #4f46e5; --accent-light: #ede9fe; --accent-mid: #6366f1;
+      --red: #e11d48; --red-light: #fff1f2;
+      --orange: #ea580c; --orange-light: #fff7ed;
+      --yellow: #ca8a04; --yellow-light: #fefce8;
+      --green: #16a34a; --green-light: #f0fdf4;
+      --gray: #94a3b8; --gray-light: #f8fafc; --gray-mid: #e2e8f0;
+      --text: #0f172a; --text-muted: #64748b;
+      --card-bg: #ffffff;
+      --bg: #f1f5f9;
+      --header-bg: #1e293b;
+      --radius: 16px; --radius-sm: 10px;
+      --shadow: 0 1px 4px rgba(0,0,0,.07);
+      --shadow-md: 0 4px 16px rgba(0,0,0,.09);
+    }
+    html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); overscroll-behavior: none; }
+    body { display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
+
+    /* ── HEADER ── */
+    .header { background: var(--header-bg); color: white; padding: 16px 18px 0; position: sticky; top: 0; z-index: 100; }
+    .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .header-title { font-size: 18px; font-weight: 700; letter-spacing: -.3px; }
+    .header-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; font-weight: 400; }
+    .header-btn { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.1); color: #94a3b8; width: 34px; height: 34px; border-radius: 50%; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s; }
+    .header-btn:active { background: rgba(255,255,255,.15); }
+
+    /* ── STATS ROW ── */
+    .stats { display: flex; gap: 8px; margin-bottom: 14px; }
+    .stat { flex: 1; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 10px 6px; text-align: center; }
+    .stat-num { font-size: 22px; font-weight: 700; line-height: 1; color: white; }
+    .stat-num.danger { color: #fda4af; }
+    .stat-num.warn { color: #fcd34d; }
+    .stat-label { font-size: 10px; color: #64748b; margin-top: 3px; text-transform: uppercase; letter-spacing: .5px; font-weight: 500; }
+
+    /* ── FILTER TABS ── */
+    .tabs { display: flex; background: rgba(0,0,0,.2); border-radius: 10px; padding: 3px; margin-bottom: 0; }
+    .tab { flex: 1; padding: 7px 4px; font-size: 11.5px; font-weight: 600; text-align: center; border-radius: 8px; border: none; background: transparent; color: rgba(255,255,255,.45); cursor: pointer; transition: all .2s; white-space: nowrap; letter-spacing: .1px; }
+    .tab.active { background: white; color: var(--header-bg); }
+
+    /* ── SEARCH ── */
+    .search-wrap { padding: 12px 14px 8px; background: var(--bg); }
+    .search-input { width: 100%; padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--gray-mid); font-size: 14px; background: white; color: var(--text); outline: none; transition: border-color .15s; }
+    .search-input:focus { border-color: var(--accent-mid); box-shadow: 0 0 0 3px var(--accent-light); }
+
+    /* ── TASK LIST ── */
+    .task-list { flex: 1; overflow-y: auto; padding: 0 12px 100px; padding-top: 2px; }
+    .section-header { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .7px; color: var(--text-muted); padding: 14px 2px 6px; }
+
+    /* ── TASK CARD ── */
+    .task-card { background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 8px; overflow: hidden; border-left: 3px solid var(--gray-mid); transition: box-shadow .15s; }
+    .task-card.overdue { border-left-color: var(--red); }
+    .task-card.soon { border-left-color: var(--orange); }
+    .task-card.upcoming { border-left-color: var(--yellow); }
+    .task-card.future { border-left-color: #86efac; }
+    .task-card.done-today { border-left-color: var(--accent-mid); opacity: .65; }
+
+    .task-main { display: flex; align-items: flex-start; padding: 13px 14px 11px; gap: 11px; cursor: pointer; }
+    .task-icon { font-size: 19px; flex-shrink: 0; margin-top: 1px; }
+    .task-body { flex: 1; min-width: 0; }
+    .task-name { font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--text); letter-spacing: -.1px; }
+    .task-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
+    .badge { display: inline-flex; align-items: center; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 6px; letter-spacing: .1px; }
+    .badge-freq { background: var(--gray-light); color: var(--text-muted); border: 1px solid var(--gray-mid); }
+    .badge-cat { background: var(--accent-light); color: var(--accent); border: 1px solid #ddd6fe; }
+    .badge-due { }
+    .badge-due.overdue { background: var(--red-light); color: var(--red); border: 1px solid #fecdd3; }
+    .badge-due.soon { background: var(--orange-light); color: var(--orange); border: 1px solid #fed7aa; }
+    .badge-due.upcoming { background: var(--yellow-light); color: var(--yellow); border: 1px solid #fef08a; }
+    .badge-due.future { background: var(--green-light); color: var(--green); border: 1px solid #bbf7d0; }
+    .badge-due.done-today { background: var(--accent-light); color: var(--accent-mid); border: 1px solid #ddd6fe; }
+
+    .task-actions { display: flex; border-top: 1px solid var(--gray-mid); }
+    .task-btn { flex: 1; padding: 10px; font-size: 13px; font-weight: 600; border: none; background: white; cursor: pointer; transition: background .12s; color: var(--text-muted); }
+    .task-btn:active { background: var(--gray-light); }
+    .task-btn.done-btn { color: var(--green); }
+    .task-btn.info-btn { color: var(--accent-mid); border-left: 1px solid var(--gray-mid); }
+
+    /* ── EXPANDED DETAIL ── */
+    .task-detail { padding: 0 14px 13px; display: none; }
+    .task-detail.open { display: block; }
+    .task-note { font-size: 13px; color: var(--text-muted); line-height: 1.6; background: var(--gray-light); border-radius: var(--radius-sm); padding: 11px 13px; border: 1px solid var(--gray-mid); }
+    .task-history { margin-top: 10px; }
+    .history-title { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); margin-bottom: 5px; }
+    .history-item { font-size: 12px; color: var(--text-muted); padding: 4px 0; border-bottom: 1px solid var(--gray-mid); }
+    .history-item:last-child { border-bottom: none; }
+
+    /* ── BOTTOM NAV ── */
+    .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: rgba(255,255,255,.95); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--gray-mid); display: flex; z-index: 200; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -1px 0 var(--gray-mid); }
+    .nav-btn { flex: 1; padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; border: none; background: transparent; cursor: pointer; color: var(--gray); font-size: 10px; font-weight: 500; text-transform: uppercase; letter-spacing: .4px; }
+    .nav-btn .nav-icon { font-size: 20px; }
+    .nav-btn.active { color: var(--accent); }
+
+    /* ── SCREENS ── */
+    .screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+    .screen.active { display: flex; }
+
+    /* ── SETTINGS SCREEN ── */
+    .settings-body { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 80px; }
+    .settings-section { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px; }
+    .settings-section h3 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--text-muted); margin-bottom: 12px; }
+    .setting-row { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--gray-mid); }
+    .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .setting-label { font-size: 14px; font-weight: 500; color: var(--text); }
+    .setting-value { font-size: 14px; color: var(--accent); font-weight: 600; }
+    .setting-input { font-size: 14px; color: var(--accent); border: none; outline: none; text-align: right; font-weight: 600; background: transparent; }
+    .btn-danger { background: var(--red-light); color: var(--red); border: 1px solid #fecdd3; border-radius: var(--radius-sm); padding: 11px 16px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 4px; }
+    .btn-primary { background: var(--accent); color: white; border: none; border-radius: var(--radius-sm); padding: 12px 16px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; }
+
+    /* ── MODAL ── */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 500; display: none; align-items: flex-end; justify-content: center; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+    .modal-overlay.open { display: flex; }
+    .modal { background: white; border-radius: 24px 24px 0 0; padding: 24px 22px 40px; width: 100%; max-width: 480px; animation: slideUp .25s cubic-bezier(.32,1,.4,1); }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal h2 { font-size: 17px; font-weight: 700; margin-bottom: 6px; letter-spacing: -.2px; }
+    .modal p { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
+    .modal-actions { display: flex; gap: 10px; }
+    .modal-actions button { flex: 1; padding: 14px; border-radius: 12px; border: none; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .modal-cancel { background: var(--gray-light); color: var(--text); }
+    .modal-confirm { background: var(--green); color: white; }
+
+    /* ── EMPTY STATE ── */
+    .empty { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    .empty .empty-icon { font-size: 44px; margin-bottom: 12px; }
+    .empty p { font-size: 15px; }
+
+    /* ── HISTORY SCREEN ── */
+    .history-screen-list { flex: 1; overflow-y: auto; padding: 12px 12px 80px; }
+    .history-entry { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 13px 15px; margin-bottom: 8px; }
+    .history-entry-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .history-entry-date { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+    .history-entry-cat { display: inline-block; font-size: 11px; background: var(--accent-light); color: var(--accent); padding: 2px 8px; border-radius: 6px; font-weight: 500; margin-top: 5px; border: 1px solid #ddd6fe; }
+
+    /* Safe area for iPhone notch */
+    .header { padding-top: max(16px, env(safe-area-inset-top)); }
+  </style>
+</head>
+<body>
+
+<!-- ── TASKS SCREEN ── -->
+<div class="screen active" id="screen-tasks">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="header-title">Home Maintenance</div>
+        <div class="header-sub" id="header-sub">Loading…</div>
+      </div>
+      <button class="header-btn" onclick="goTo('settings')" title="Settings">⚙️</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="stat-num danger" id="stat-overdue">–</div><div class="stat-label">Overdue</div></div>
+      <div class="stat"><div class="stat-num warn" id="stat-week">–</div><div class="stat-label">This Week</div></div>
+      <div class="stat"><div class="stat-num" id="stat-month">–</div><div class="stat-label">This Month</div></div>
+      <div class="stat"><div class="stat-num" id="stat-done">–</div><div class="stat-label">Done</div></div>
+    </div>
+    <div class="tabs" id="filter-tabs">
+      <button class="tab active" onclick="setFilter('All')">All</button>
+      <button class="tab" onclick="setFilter('Interior')">Interior</button>
+      <button class="tab" onclick="setFilter('Exterior')">Exterior</button>
+      <button class="tab" onclick="setFilter('Landscape')">Landscape</button>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <input class="search-input" type="search" id="search-input" placeholder="🔍  Search tasks…" oninput="renderTasks()" autocomplete="off">
+  </div>
+
+  <div class="task-list" id="task-list"></div>
+</div>
+
+<!-- ── HISTORY SCREEN ── -->
+<div class="screen" id="screen-history">
+  <div class="header" style="padding-bottom:14px">
+    <div class="header-top">
+      <div>
+        <div class="header-title">📋 Completion History</div>
+        <div class="header-sub">All marked-done entries</div>
+      </div>
+      <button class="header-btn" onclick="clearHistory()" title="Clear history">🗑</button>
+    </div>
+  </div>
+  <div class="history-screen-list" id="history-screen-list"></div>
+</div>
+
+<!-- ── SETTINGS SCREEN ── -->
+<div class="screen" id="screen-settings">
+  <div class="header" style="padding-bottom:14px">
+    <div class="header-top">
+      <div>
+        <div class="header-title">⚙️ Settings</div>
+        <div class="header-sub">Manage your home tracker</div>
+      </div>
+      <button class="header-btn" onclick="goTo('tasks')">✕</button>
+    </div>
+  </div>
+  <div class="settings-body">
+    <div class="settings-section">
+      <h3>Home Info</h3>
+      <div class="setting-row">
+        <div class="setting-label">Purchase Date</div>
+        <input class="setting-input" type="date" id="purchase-date-input" onchange="savePurchaseDate()">
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">Total Tasks</div>
+        <div class="setting-value" id="settings-total">–</div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-label">Completions Logged</div>
+        <div class="setting-value" id="settings-completions">–</div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>Data</h3>
+      <button class="btn-danger" onclick="confirmReset()">Reset All Completion History</button>
+    </div>
+    <div class="settings-section">
+      <h3>Add to Home Screen</h3>
+      <p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:8px">
+        <strong>iPhone:</strong> Open this file in Safari → tap Share (□↑) → "Add to Home Screen"<br><br>
+        <strong>Android:</strong> Open in Chrome → tap ⋮ menu → "Add to Home screen"
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ── BOTTOM NAV ── -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" id="nav-tasks" onclick="goTo('tasks')"><span class="nav-icon">🏠</span>Tasks</button>
+  <button class="nav-btn" id="nav-history" onclick="goTo('history')"><span class="nav-icon">📋</span>History</button>
+  <button class="nav-btn" id="nav-settings" onclick="goTo('settings')"><span class="nav-icon">⚙️</span>Settings</button>
+</nav>
+
+<!-- ── DONE MODAL ── -->
+<div class="modal-overlay" id="done-modal">
+  <div class="modal">
+    <h2>✅ Mark as Done?</h2>
+    <p id="modal-task-name"></p>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-confirm" onclick="confirmDone()">Mark Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// TASK DATA
+// ─────────────────────────────────────────────
+const TASKS = [
+  // MONTHLY
+  { id:'m1', name:'Inspect caulk joints around tubs, showers, sinks & windows', category:'Interior', freq:30, freqLabel:'Monthly', icon:'🚿', note:'Look for cracking, splitting, or gaps. Remove and replace as needed. Focus on wet areas and windows.' },
+  { id:'m2', name:'Test all GFCI outlets', category:'Interior', freq:30, freqLabel:'Monthly', icon:'🔌', note:'Press the "Test" button — the outlet should lose power. Press "Reset" to restore. Test every GFCI outlet in bathrooms, kitchen, garage, and exterior.' },
+  { id:'m3', name:'Inspect for plumbing leaks', category:'Interior', freq:30, freqLabel:'Monthly', icon:'💧', note:'Check under all sinks, around toilets, showers, tubs, and the water heater. Listen for the sound of running water to locate unseen leaks.' },
+  { id:'m4', name:'Visually inspect fire sprinkler heads', category:'Interior', freq:30, freqLabel:'Monthly', icon:'🚒', note:'Ensure all sprinkler heads are clear and not obstructed by furniture, decorations, or ceiling modifications.' },
+  { id:'m5', name:'Inspect foundation grade for standing water', category:'Exterior', freq:30, freqLabel:'Monthly', icon:'🏗', note:'Ensure there is no standing water within 5 feet of the foundation. Water should slope away from the home.' },
+  { id:'m6', name:'Check gutters and downspout drainage', category:'Exterior', freq:30, freqLabel:'Monthly', icon:'🌧', note:'Check during or after rain to ensure water drains sufficiently away from the foundation. Also check drainage flows of landscape beds adjacent to the slab.' },
+  { id:'m7', name:'Clean garage door light beam assembly', category:'Exterior', freq:30, freqLabel:'Monthly', icon:'🚗', note:'Clean the safety sensor eyes at the base of the garage door tracks to ensure the door reverses properly.' },
+  { id:'m8', name:'Check drip irrigation for clogged emitters', category:'Landscape', freq:30, freqLabel:'Monthly', icon:'🌱', note:'Check for broken or clogged emitters throughout the drip system. Flush piping and re-test for proper function after any repairs.' },
+  { id:'m9', name:'Adjust irrigation controller program & run times', category:'Landscape', freq:30, freqLabel:'Monthly', icon:'💦', note:'Adjust each irrigation station run time in response to changing weather conditions and plant needs. Record all changes to settings.' },
+  { id:'m10', name:'Inspect sprinkler heads and spray patterns', category:'Landscape', freq:30, freqLabel:'Monthly', icon:'🌀', note:'Check for broken heads, clogged nozzles, and gear drive wear. Ensure structure walls are not in the spray pattern. Adjust riser heights as needed.' },
+  { id:'m11', name:'Clean gas fireplace firebox and front glass', category:'Interior', freq:30, freqLabel:'Monthly (burning season)', icon:'🔥', note:'Clean firebox interior and front glass during the burning season. Replace log sets and ember beds as needed. Also inspect flame patterns monthly.' },
+
+  // QUARTERLY
+  { id:'q1', name:'Inspect all water-line appliances for leaks', category:'Interior', freq:90, freqLabel:'Quarterly', icon:'🍽', note:'Check dishwasher, garbage disposal, and refrigerator ice maker/dispenser water lines underneath. Repair all leaks immediately to prevent water damage.' },
+  { id:'q2', name:'Clean indoor light fixture encasements', category:'Interior', freq:90, freqLabel:'Quarterly', icon:'💡', note:'Clean the encasement of all light fixtures so light can shine at full illumination. Ensure mounting screws are tight.' },
+  { id:'q3', name:'Clean bathroom exhaust fan filters/screens', category:'Interior', freq:90, freqLabel:'Quarterly', icon:'🌬', note:'Clean reusable filters and screens with soap and water to remove dust and lint. Allow to fully air dry before replacing.' },
+  { id:'q4', name:'Check banisters and railings are secure', category:'Interior', freq:90, freqLabel:'Quarterly', icon:'🪜', note:'Check the entire length of banisters and railings — they should not be loose or wobbly. Examine all hardware attachments to walls and floors. Secure as needed.' },
+  { id:'q5', name:'Inspect garage door track and spring mounting bolts', category:'Exterior', freq:90, freqLabel:'Quarterly', icon:'🔧', note:'Examine for loose track or spring mounting bolts/screws, as these affect door alignment and operation.' },
+  { id:'q6', name:'Test hose bib valves for leaks', category:'Exterior', freq:90, freqLabel:'Quarterly', icon:'🚰', note:'Inspect all hose bibs to ensure they are not leaking. Test valves to ensure they work properly and close tightly. Repair or replace parts as needed.' },
+  { id:'q7', name:'Operate drip irrigation air and flush valves', category:'Landscape', freq:90, freqLabel:'Quarterly', icon:'⚙️', note:'Operate the air and flush valves on the drip irrigation system to clear debris and ensure proper flow.' },
+  { id:'q8', name:'Clean exterior light fixtures and check mounting hardware', category:'Exterior', freq:90, freqLabel:'Quarterly', icon:'🔦', note:'Clean the encasement so light can shine at full illumination. Ensure mounting screws and plates are tight and wall plate is fully against the wall or soffit. Inspect sealant at joints.' },
+  { id:'q9', name:'Inspect balcony railing fasteners and mounting hardware', category:'Exterior', freq:90, freqLabel:'Quarterly', icon:'🏗', note:'Check all fasteners, support brackets, and mounting hardware. Examine handrail pickets, top and toe rails for weathering. Repair any loose components immediately.' },
+  { id:'q10', name:'Clean concrete walkways; trim excess groundcover', category:'Landscape', freq:90, freqLabel:'Quarterly', icon:'🌿', note:'Hose off concrete walks to coincide with mowing or other maintenance. Cut back excess groundcover to prevent choking of adjacent trees and shrubs.' },
+
+  // TWICE / YEAR
+  { id:'b1', name:'Replace CO & smoke detector batteries', category:'Interior', freq:182, freqLabel:'Twice/Year', icon:'🔋', note:'Replace batteries in all carbon monoxide and smoke detector combos. Refer to owner\'s manual for the correct battery type — incorrect batteries may affect alarm performance.' },
+  { id:'b2', name:'Test all smoke detectors', category:'Interior', freq:182, freqLabel:'Twice/Year', icon:'🚨', note:'Test every smoke detector in the home to verify proper functioning. Replace any that fail the test immediately.' },
+  { id:'b3', name:'Lubricate garage door moving parts', category:'Exterior', freq:182, freqLabel:'Twice/Year', icon:'🛢', note:'Lubricate all moving parts of the garage door mechanism including rollers, hinges, and tracks.' },
+  { id:'b4', name:'Professionally inspect recirculation pump', category:'Interior', freq:182, freqLabel:'Twice/Year', icon:'🔩', note:'Schedule professional inspection, testing, and maintenance of the hot water recirculation pump per manufacturer recommendations.' },
+  { id:'b5', name:'Inspect skylight, flashing & sealants (professional)', category:'Exterior', freq:182, freqLabel:'Twice/Year', icon:'🌤', note:'Hire a professional to inspect skylights, flashing, and sealants from the roof. Also check from inside the house for cracking, damage, and adjacent stains. Examine frame for deterioration.' },
+  { id:'b6', name:'Reset irrigation controller for Daylight Saving Time', category:'Landscape', freq:182, freqLabel:'Twice/Year', icon:'🕐', note:'Reset the controller schedule for Daylight Saving Time and after any power failures. Keep a fresh backup battery in the controller.' },
+  { id:'b7', name:'Apply herbicide to control weeds in lawn/beds', category:'Landscape', freq:182, freqLabel:'Twice/Year', icon:'🌾', note:'Remove weeds manually and apply appropriate herbicides to control unwanted weeds and grasses throughout lawn and planting areas.' },
+  { id:'b8', name:'Inspect for termites at slab base', category:'Exterior', freq:182, freqLabel:'Twice/Year', icon:'🐛', note:'Inspect the base of wall area for termite "tubes" between the grade and the base of wood framing. Contact a qualified pest control service if tubes are found.' },
+
+  // ANNUALLY
+  { id:'a1', name:'Professionally service HVAC system', category:'Interior', freq:365, freqLabel:'Annually', icon:'❄️', note:'Contact a professional HVAC service company to service your entire system. Also check condensate drain lines for free flow and examine the float switch seasonally.' },
+  { id:'a2', name:'Professionally service water heater', category:'Interior', freq:365, freqLabel:'Annually', icon:'♨️', note:'Professionally inspect and service: venting system, burner, heat exchanger. Manually operate the pressure relief valve and clean the water filter.' },
+  { id:'a3', name:'Have range hood exhaust duct professionally cleaned', category:'Interior', freq:365, freqLabel:'Annually', icon:'🍳', note:'Have the hood exhaust duct professionally inspected and cleaned to prevent grease buildup and fire hazard.' },
+  { id:'a4', name:'Vacuum refrigerator condenser coils', category:'Interior', freq:365, freqLabel:'Annually', icon:'🧊', note:'Pull out the refrigerator and vacuum the condenser coils at the back or underneath. This maintains efficiency and extends appliance life.' },
+  { id:'a5', name:'Test all plumbing shut-off valves', category:'Interior', freq:365, freqLabel:'Annually', icon:'🔑', note:'Test all shut-off valves under sinks and behind toilets to ensure they open and close properly. Replace valves that are stuck or leaking.' },
+  { id:'a6', name:'Inspect water pressure regulator', category:'Interior', freq:365, freqLabel:'Annually', icon:'📊', note:'Test pressure with a gauge on a faucet downstream of the regulator. Normal range is 60–80 psi. Replace regulators that cannot be adjusted using the adjustment screw.' },
+  { id:'a7', name:'Professionally service gas fireplace (before burning season)', category:'Interior', freq:365, freqLabel:'Annually (Fall)', icon:'🔥', note:'Hire a professional to inspect and service the burner, firebox, vent system, and controls before the first seasonal use of the fireplace.' },
+  { id:'a8', name:'Inspect & regrout tile floors; seal tiles', category:'Interior', freq:365, freqLabel:'Annually', icon:'🏠', note:'Regrout or caulk between tiles and baseboard. Check around door thresholds, tubs, and toilets. Seal the tile and apply non-skid wax. Examine for hollow-sounding or loose tiles.' },
+  { id:'a9', name:'Inspect & regrout tile countertops and backsplashes', category:'Interior', freq:365, freqLabel:'Annually', icon:'🍽', note:'Inspect and regrout tile joints where normal shrinkage causes separation. Inspect the countertop backsplash and recaulk as needed if cracked or discolored.' },
+  { id:'a10', name:'Service fire sprinkler system (main drain & anti-freeze)', category:'Interior', freq:365, freqLabel:'Annually', icon:'🚒', note:'Test main drain and anti-freeze solution. Schedule a licensed inspector per local codes. Perform manufacturer-recommended maintenance on valves and gauges.' },
+  { id:'a11', name:'Inspect all exterior caulking and sealants', category:'Exterior', freq:365, freqLabel:'Annually', icon:'🔍', note:'Examine all caulking and sealant around wood trim, light fixtures, and windows for cracking or gaps. Repair or reapply as needed.' },
+  { id:'a12', name:'Inspect exterior siding and trim for damage and rot', category:'Exterior', freq:365, freqLabel:'Annually', icon:'🏡', note:'Inspect all siding (composite, fiber cement, wood, stucco) for loose boards, rot, insect damage, and paint peeling. Check all sealant and flashing joints. Make repairs as needed.' },
+  { id:'a13', name:'Inspect and clean stucco surfaces', category:'Exterior', freq:365, freqLabel:'Annually', icon:'🧱', note:'Inspect for chipping or cracking. Repair chipped or cracked stucco with a stucco repair product. Clean surfaces with a light pressure wash — be careful around doors and windows.' },
+  { id:'a14', name:'Inspect balcony surfaces and flashings (Spring)', category:'Exterior', freq:365, freqLabel:'Annually (Spring)', icon:'🌸', note:'Inspect surfaces for splitting, cracking, or deterioration. Check exposed flashings at the balcony perimeter, railings, and adjoining doorways. Ensure sealant at joints and laps is intact.' },
+  { id:'a15', name:'Inspect windows: sealants, glazing seals & lubricate tracks', category:'Exterior', freq:365, freqLabel:'Annually', icon:'🪟', note:'Check sealants between window frame and wall finish — repair or replace before the rainy season. Examine double/triple glazed windows for failed seals. Lubricate tracks with silicone or paraffin spray.' },
+  { id:'a16', name:'Inspect and reseal gutter seams and joints', category:'Exterior', freq:365, freqLabel:'Annually', icon:'🌦', note:'Check all seams or joints in the gutter and downspout system to determine if resealing is necessary. Also inspect fascia boards for stains indicating leaks.' },
+  { id:'a17', name:'Inspect brick/stone walls; reapply mortar (Spring)', category:'Exterior', freq:365, freqLabel:'Annually (Spring)', icon:'🧱', note:'Check walls for cracks and spalled areas. Reapply mortar to affected areas. Replace cracked bricks — hire a professional mason for these repairs.' },
+  { id:'a18', name:'Inspect garage door hardware; touch up paint/rust', category:'Exterior', freq:365, freqLabel:'Annually', icon:'🚪', note:'Check and tighten all door hardware. Inspect for rust, deterioration, and distortion of door counterbalance springs. Use water-displacement spray to control rust. Touch up surface blemishes.' },
+  { id:'a19', name:'Replace irrigation backup battery; inspect valves', category:'Landscape', freq:365, freqLabel:'Annually', icon:'🔋', note:'Replace the controller backup battery. Schedule a thorough inspection for diaphragm or seat wear, sticking solenoids, corrosion of wire connections, and clogged screens in valves.' },
+  { id:'a20', name:'Aerate lawn; prune shrubs, trees & groundcover', category:'Landscape', freq:365, freqLabel:'Annually', icon:'✂️', note:'Aerate and vertically mow grass to relieve soil compaction and thatch buildup. Prune shrubs to contain size. Thin or lace trees — remove dead, diseased, or weakened limbs. Prune tree roots if needed.' },
+  { id:'a21', name:'Inspect and treat all fencing', category:'Landscape', freq:365, freqLabel:'Annually', icon:'🪵', note:'Wood: clean with pressure wash, treat with fungicide, check for structural integrity. Vinyl: inspect for loose components and damage after storms. Metal: inspect for scratches and check post bases.' },
+  { id:'a22', name:'Inspect concrete surfaces and walkways for cracking', category:'Landscape', freq:365, freqLabel:'Annually', icon:'🛤', note:'Inspect concrete for chipping, lifting, separating, and cracking (safety hazard). Check walkways adjacent to exterior walls for settling that may change the slope toward the house.' },
+  { id:'a23', name:'Deep clean refrigerator interior and exterior; vacuum toe grille', category:'Interior', freq:182, freqLabel:'Twice/Year', icon:'🧊', note:'Deep clean the full interior and exterior of the refrigerator, including the toe grille. Inspect water lines for leaks quarterly.' },
+  { id:'a24', name:'Inspect & clean bathroom exhaust fan exterior vents', category:'Interior', freq:365, freqLabel:'Annually', icon:'🌬', note:'If fans have exterior exhaust vents, inspect and clean the exterior hood or vent. Ensure the back draft damper (flap) is clear and moves freely.' },
+  { id:'a25', name:'Polish wood cabinets with furniture polish', category:'Interior', freq:365, freqLabel:'Annually', icon:'🪵', note:'Polish wood cabinet surfaces with furniture polish or appropriate product per manufacturer recommendations. Also tighten hardware and adjust drawer guides twice per year.' },
+
+  // EVERY 2 YEARS
+  { id:'y2a', name:'Reseal tub and shower wall/receptor joints', category:'Interior', freq:730, freqLabel:'Every 2 Years', icon:'🛁', note:'Reseal all joints at wall, tub, and receptor junctures. Fill any grout joints that may have developed gaps. Use a high-quality silicone sealant.' },
+  { id:'y2b', name:'Lubricate vent pipe flapper hinge', category:'Exterior', freq:730, freqLabel:'Every 2 Years', icon:'🔧', note:'Lubricate the flapper hinge on exterior vent pipes with WD-40 or equivalent lubricant.' },
+
+  // EVERY 3 YEARS
+  { id:'y3a', name:'Have vent pipes professionally cleaned', category:'Exterior', freq:1095, freqLabel:'Every 3 Years', icon:'🏭', note:'Have all vent pipes professionally cleaned to prevent blockages and maintain proper ventilation.' },
+
+  // EVERY 3–5 YEARS
+  { id:'y35a', name:'Seal tile countertop and backsplash joints with commercial sealant', category:'Interior', freq:1460, freqLabel:'Every 3–5 Years', icon:'🔲', note:'Seal ceramic and glass tile countertop and backsplash joints with a commercial sealant product. Refer to manufacturer recommendations.' },
+  { id:'y35b', name:'Repaint gutters and downspouts', category:'Exterior', freq:1460, freqLabel:'Every 3–5 Years', icon:'🎨', note:'Re-paint painted gutters and downspouts as conditions indicate. Clean and prepare surfaces before painting.' },
+  { id:'y35c', name:'Repaint or refog stucco exterior', category:'Exterior', freq:1460, freqLabel:'Every 3–5 Years', icon:'🏠', note:'Repaint or refog the stucco exterior as weathering and exposure indicate. Repair all cracks first.' },
+  { id:'y35d', name:'Repaint metal fencing and iron balcony', category:'Landscape', freq:1460, freqLabel:'Every 3–5 Years', icon:'🎨', note:'Repaint or repair metal fence finish and iron balcony when repainting building trim. Touch up as necessary whenever scratches or rust appear.' },
+
+  // EVERY 5–6 YEARS
+  { id:'y56a', name:'Prep and repaint wood siding', category:'Exterior', freq:1978, freqLabel:'Every 5–6 Years', icon:'🎨', note:'Remove all old paint, prepare surfaces, and repaint wood siding. Do not paint over peeling paint. Inspect underlying wood for rot before repainting.' },
+];
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+const STORAGE_KEY = 'homeMaintenance_v2';
+let state = {
+  purchaseDate: '2025-09-20',
+  completions: {},   // { taskId: ['2025-10-20', ...] }
+  history: [],       // [{taskId, name, category, date}] most recent first
+};
+let currentFilter = 'All';
+let pendingTaskId = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { const s = JSON.parse(raw); state = { ...state, ...s }; }
+  } catch(e) {}
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// ─────────────────────────────────────────────
+// DATE UTILS
+// ─────────────────────────────────────────────
+function parseDate(s) { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); }
+function today() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+function formatDate(d) { return d.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}); }
+function dateStr(d) { return d.toISOString().slice(0,10); }
+function daysDiff(a, b) { return Math.round((b - a) / 86400000); }
+
+function getNextDue(task) {
+  const completions = state.completions[task.id] || [];
+  if (completions.length === 0) {
+    // Never done: first due = purchaseDate + frequency
+    const pd = parseDate(state.purchaseDate);
+    return new Date(pd.getTime() + task.freq * 86400000);
+  }
+  // Last done + frequency
+  const last = completions[completions.length - 1];
+  const lastDate = parseDate(last);
+  return new Date(lastDate.getTime() + task.freq * 86400000);
+}
+
+function getUrgency(task) {
+  const due = getNextDue(task);
+  const t = today();
+  const diff = daysDiff(t, due);
+  if (diff < 0) return 'overdue';
+  if (diff <= 7) return 'soon';
+  if (diff <= 30) return 'upcoming';
+  return 'future';
+}
+
+function getDueLabel(task) {
+  const due = getNextDue(task);
+  const t = today();
+  const diff = daysDiff(t, due);
+  const completions = state.completions[task.id] || [];
+  // Check if done today
+  if (completions.length > 0 && completions[completions.length-1] === dateStr(t)) {
+    const nextFromNow = new Date(t.getTime() + task.freq * 86400000);
+    return `✓ Done today · Next: ${formatDate(nextFromNow)}`;
+  }
+  if (diff < 0) return `⚠ Overdue by ${-diff} day${-diff===1?'':'s'}`;
+  if (diff === 0) return '🔴 Due today!';
+  if (diff <= 7) return `🟠 Due in ${diff} day${diff===1?'':'s'}`;
+  return `Due ${formatDate(due)}`;
+}
+
+function isDoneToday(task) {
+  const t = dateStr(today());
+  const completions = state.completions[task.id] || [];
+  return completions.length > 0 && completions[completions.length-1] === t;
+}
+
+// ─────────────────────────────────────────────
+// STATS
+// ─────────────────────────────────────────────
+function computeStats() {
+  let overdue = 0, week = 0, month = 0, done = 0;
+  const t = today();
+  TASKS.forEach(task => {
+    if (isDoneToday(task)) { done++; return; }
+    const due = getNextDue(task);
+    const diff = daysDiff(t, due);
+    if (diff < 0) overdue++;
+    else if (diff <= 7) week++;
+    else if (diff <= 30) month++;
+  });
+  document.getElementById('stat-overdue').textContent = overdue;
+  document.getElementById('stat-week').textContent = week;
+  document.getElementById('stat-month').textContent = month;
+  document.getElementById('stat-done').textContent = done;
+  const pd = parseDate(state.purchaseDate);
+  document.getElementById('header-sub').textContent = `Owner since ${formatDate(pd)}`;
+}
+
+// ─────────────────────────────────────────────
+// RENDER TASKS
+// ─────────────────────────────────────────────
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.textContent === f));
+  renderTasks();
+}
+
+function renderTasks() {
+  const search = (document.getElementById('search-input').value || '').toLowerCase().trim();
+  let filtered = TASKS.filter(t => {
+    if (currentFilter !== 'All' && t.category !== currentFilter) return false;
+    if (search && !t.name.toLowerCase().includes(search) && !t.freqLabel.toLowerCase().includes(search) && !t.category.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  // Sort: overdue first (most overdue), then soon, then upcoming, then future, done today last
+  const urgencyOrder = { overdue: 0, soon: 1, upcoming: 2, future: 3 };
+  filtered.sort((a, b) => {
+    const da = isDoneToday(a), db = isDoneToday(b);
+    if (da && !db) return 1; if (!da && db) return -1;
+    const ua = getUrgency(a), ub = getUrgency(b);
+    const oa = urgencyOrder[ua] ?? 4, ob = urgencyOrder[ub] ?? 4;
+    if (oa !== ob) return oa - ob;
+    // Within same urgency, sort by due date
+    return getNextDue(a) - getNextDue(b);
+  });
+
+  const container = document.getElementById('task-list');
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="empty-icon">🔍</div><p>No tasks found</p></div>';
+    return;
+  }
+
+  // Group by urgency section
+  const groups = { overdue: [], soon: [], upcoming: [], future: [], done: [] };
+  filtered.forEach(task => {
+    if (isDoneToday(task)) groups.done.push(task);
+    else groups[getUrgency(task)].push(task);
+  });
+
+  const sectionLabels = {
+    overdue: 'Overdue',
+    soon: 'Due This Week',
+    upcoming: 'Due This Month',
+    future: 'Upcoming',
+    done: 'Done Today'
+  };
+
+  let html = '';
+  Object.entries(groups).forEach(([key, tasks]) => {
+    if (!tasks.length) return;
+    html += `<div class="section-header">${sectionLabels[key]}</div>`;
+    tasks.forEach(task => { html += renderCard(task); });
+  });
+
+  container.innerHTML = html;
+}
+
+function renderCard(task) {
+  const urgency = isDoneToday(task) ? 'done-today' : getUrgency(task);
+  const dueLabel = getDueLabel(task);
+  const completions = state.completions[task.id] || [];
+  const lastDone = completions.length > 0 ? formatDate(parseDate(completions[completions.length-1])) : 'Never';
+  const historyItems = (state.history || []).filter(h => h.taskId === task.id).slice(0, 3);
+  const historyHtml = historyItems.length
+    ? historyItems.map(h => `<div class="history-item">✓ ${formatDate(parseDate(h.date))}</div>`).join('')
+    : '<div class="history-item" style="color:#9ca3af">No completions yet</div>';
+  return `
+    <div class="task-card ${urgency}" id="card-${task.id}">
+      <div class="task-main" onclick="toggleDetail('${task.id}')">
+        <div class="task-icon">${task.icon}</div>
+        <div class="task-body">
+          <div class="task-name">${task.name}</div>
+          <div class="task-meta">
+            <span class="badge badge-freq">${task.freqLabel}</span>
+            <span class="badge badge-cat">${task.category}</span>
+            <span class="badge badge-due ${urgency}">${dueLabel}</span>
+          </div>
+        </div>
+      </div>
+      <div class="task-detail" id="detail-${task.id}">
+        <div class="task-note">${task.note}</div>
+        <div class="task-history">
+          <div class="history-title">Recent Completions</div>
+          ${historyHtml}
+        </div>
+      </div>
+      <div class="task-actions">
+        <button class="task-btn done-btn" onclick="markDone('${task.id}', event)">
+          ${isDoneToday(task) ? '✅ Done today' : '✓ Mark Done'}
+        </button>
+        <button class="task-btn info-btn" onclick="toggleDetail('${task.id}')">ℹ Details</button>
+      </div>
+    </div>`;
+}
+
+function toggleDetail(id) {
+  const el = document.getElementById('detail-' + id);
+  if (el) el.classList.toggle('open');
+}
+
+// ─────────────────────────────────────────────
+// MARK DONE
+// ─────────────────────────────────────────────
+function markDone(taskId, e) {
+  e.stopPropagation();
+  if (isDoneToday(TASKS.find(t=>t.id===taskId))) return;
+  pendingTaskId = taskId;
+  const task = TASKS.find(t => t.id === taskId);
+  document.getElementById('modal-task-name').textContent = task.name;
+  document.getElementById('done-modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('done-modal').classList.remove('open');
+  pendingTaskId = null;
+}
+function confirmDone() {
+  if (!pendingTaskId) return;
+  const task = TASKS.find(t => t.id === pendingTaskId);
+  const ds = dateStr(today());
+  if (!state.completions[pendingTaskId]) state.completions[pendingTaskId] = [];
+  // Remove duplicate for today if any
+  state.completions[pendingTaskId] = state.completions[pendingTaskId].filter(d => d !== ds);
+  state.completions[pendingTaskId].push(ds);
+  // Keep history
+  if (!state.history) state.history = [];
+  state.history.unshift({ taskId: pendingTaskId, name: task.name, category: task.category, date: ds });
+  if (state.history.length > 500) state.history = state.history.slice(0, 500);
+  saveState();
+  closeModal();
+  renderTasks();
+  computeStats();
+}
+
+// ─────────────────────────────────────────────
+// HISTORY SCREEN
+// ─────────────────────────────────────────────
+function renderHistory() {
+  const list = document.getElementById('history-screen-list');
+  const history = state.history || [];
+  if (!history.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>No completions logged yet</p></div>';
+    return;
+  }
+  list.innerHTML = history.map(h => `
+    <div class="history-entry">
+      <div class="history-entry-name">${h.name}</div>
+      <div class="history-entry-date">Completed: ${formatDate(parseDate(h.date))}</div>
+      <span class="history-entry-cat">${h.category}</span>
+    </div>`).join('');
+}
+
+function clearHistory() {
+  if (confirm('Clear all completion history? This cannot be undone.')) {
+    state.history = [];
+    state.completions = {};
+    saveState();
+    renderHistory();
+    renderTasks();
+    computeStats();
+  }
+}
+
+// ─────────────────────────────────────────────
+// SETTINGS
+// ─────────────────────────────────────────────
+function renderSettings() {
+  document.getElementById('purchase-date-input').value = state.purchaseDate;
+  document.getElementById('settings-total').textContent = TASKS.length;
+  document.getElementById('settings-completions').textContent = (state.history||[]).length;
+}
+function savePurchaseDate() {
+  const val = document.getElementById('purchase-date-input').value;
+  if (val) { state.purchaseDate = val; saveState(); computeStats(); renderTasks(); }
+}
+function confirmReset() {
+  if (confirm('This will erase all completion history and cannot be undone. Continue?')) {
+    state.history = [];
+    state.completions = {};
+    saveState();
+    renderSettings();
+    renderTasks();
+    computeStats();
+    alert('History cleared.');
+  }
+}
+
+// ─────────────────────────────────────────────
+// NAVIGATION
+// ─────────────────────────────────────────────
+function goTo(screen) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + screen).classList.add('active');
+  document.getElementById('nav-' + screen).classList.add('active');
+  if (screen === 'history') renderHistory();
+  if (screen === 'settings') renderSettings();
+}
+
+// Close modal on overlay click
+document.getElementById('done-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+loadState();
+computeStats();
+renderTasks();
+</script>
+</body>
+</html>
